@@ -21,6 +21,10 @@ def retrieve(conn, dataset_id):
     return conn.execute("SELECT * FROM datasets WHERE id=%s", (dataset_id,)).fetchone()
 
 
+def lock(conn, dataset_id):
+    return conn.execute("SELECT id FROM datasets WHERE id=%s FOR UPDATE", (dataset_id,)).fetchone()
+
+
 def latest(conn, limit, offset):
     return conn.execute(
         f"SELECT {SUMMARY} FROM datasets ORDER BY created_at DESC, id DESC LIMIT %s OFFSET %s",

@@ -31,6 +31,11 @@ def submit_review(run_id: UUID, data: ReviewInput, user=Depends(require(Role.REV
     return reviews.decide(run_id, user["id"], data)
 
 
+@router.get("/review", response_model=ReviewItem)
+def read_review(run_id: UUID, _user=Depends(current_user)):
+    return reviews.read(run_id)
+
+
 @router.get("/release")
 def release(run_id: UUID, _user=Depends(current_user)):
     return exports.publication(run_id)

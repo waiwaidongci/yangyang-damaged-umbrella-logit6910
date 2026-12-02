@@ -36,6 +36,17 @@ def latest(conn, state, limit, offset):
     return conn.execute(query + " ORDER BY created_at DESC,id DESC LIMIT %s OFFSET %s", (*args, limit, offset)).fetchall()
 
 
+def approved_for_dataset(conn, dataset_id):
+    return conn.execute(
+        """SELECT r.id, r.parameters, r.report, r.created_at, v.created_at AS approved_at
+        FROM runs r JOIN reviews v ON v.run_id=r.id
+        WHERE r.dataset_id=%s AND r.state='succeeded' AND v.verdict='approve'
+          AND NOT EXISTS (SELECT 1 FROM release_halts h WHERE h.run_id=r.id)
+        ORDER BY v.created_at DESC, r.created_at DESC, r.id DESC""",
+        (dataset_id,),
+    ).fetchall()
+
+
 def claim(conn):
     job = conn.execute(
         """WITH candidate AS (

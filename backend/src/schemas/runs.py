@@ -27,3 +27,4 @@ class RunItem(BaseModel):
 
 class RunDetail(RunItem):
     report: dict[str, Any] | None
+    halt: dict[str, Any] | None = None

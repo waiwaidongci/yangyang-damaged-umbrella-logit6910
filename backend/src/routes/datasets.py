@@ -9,7 +9,7 @@ from src.enums import Role
 from src.errors import Problem
 from src.security import current_user, require
 from src.schemas.datasets import DatasetDetail, DatasetInput, DatasetItem
-from src.services import datasets
+from src.services import datasets, exports
 
 
 router = APIRouter(prefix=f"/{RESOURCE}", tags=["Observation batches"])
@@ -34,3 +34,12 @@ def ingest(data: DatasetInput, user=Depends(require(Role.ANALYST))):
 @router.get("/{dataset_id}", response_model=DatasetDetail)
 def inspect(dataset_id: UUID, _user=Depends(current_user)):
     return datasets.detail(dataset_id)
+
+
+@router.get("/{dataset_id}/handoff")
+def handoff_plan(
+    dataset_id: UUID,
+    capacity: Annotated[int, Query(ge=0, le=500)],
+    _user=Depends(current_user),
+):
+    return exports.batch_handoff(dataset_id, capacity)

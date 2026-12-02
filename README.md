@@ -55,6 +55,17 @@ Logistic 模型同时拟合剩余断骨与低扣件匹配程度的交互项。�
 
 审批后 `capacity` 表示拆件台可处理的伞数。工作人员先处理可应付较多兼容请求的拆件候选，接着按模型概率和编号排序。输出同时列出各规格下发数量、潜在可拆部件、递延编号及需重新量取的近阈值雨具。容量为零时派单为空，保留待量取和递延编号。
 
+## 复检、停发与同批交接
+
+换标签复检由分析员记录、审核员确认，只有已确认的复检记录参与资格判定。确认后，同一把伞的多条观测不再跨训练与留出（串组），留出成绩每把伞只计末次实测；换标签后的重计可能抬高或降低留出成绩。新提交的运行自动应用当时已确认的复检记录。
+
+- `POST /api/umbrella-intakes/{dataset_id}/reinspections`（analyst）：`observation_ids` 认出同一把伞的旧观测，`was_donor` 给出改正标签，二者至少其一，`note` 说明依据。相同内容的提交复用同一记录。
+- `GET /api/umbrella-intakes/{dataset_id}/reinspections`：列出本批复检记录及确认状态。
+- `PUT /api/reinspections/{id}/confirm`（reviewer）：补认后立即重查本批全部已获批版本，串组或重计后低于门槛的版本立即停发，响应的 `halted_run_ids` 列出被停版本；重复确认返回相同结果。
+- 停发版本的原成绩与签核仍可经 `GET /api/runs/{id}` 与 `GET /api/runs/{id}/review` 查阅，运行详情中的 `halt` 字段说明停发原因；`GET /api/runs/{id}/release*` 与派单返回 409 `release_halted`。
+- `GET /api/umbrella-intakes/{dataset_id}/handoff?capacity=N`：同批交接改领最近获批且仍合格的版本打分，响应的 `release_id` 指示实际使用的版本；无合格版本时返回 409 `handoff_paused`，交接暂停。
+- 签发（release 与派单）时以签发瞬间已确认的复检记录重查资格；补认与签发同时提交时按数据库串行顺序生效，晚确认的记录不影响已完成的签发，但会立即停发后续请求。
+
 ## 观测与算法
 
 每行均需提供批次内唯一的 `id`。范围、参数默认值和错误由 `/api/workflow` 与 API 共同约束。
@@ -75,7 +86,7 @@ Logistic 模型同时拟合剩余断骨与低扣件匹配程度的交互项。�
 
 ## 源码
 
-- `backend/src/domain/` 定义观测、算法、复核门槛和样本。
+- `backend/src/domain/` 定义观测、算法、复核门槛、复检归并与样本。
 - `backend/src/routes/`、`schemas/`、`services/`、`models/` 分别处理 HTTP、数据结构、业务和查询。
 - `backend/src/worker.py` 执行后台任务。PostgreSQL 保存队列和领取租约，Redis 加速唤醒并执行请求配额。
 - `backend/migrations/` 保存数据库约束。角色、作业状态及审核枚举同时见 `backend/src/enums.py`。
